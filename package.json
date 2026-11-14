@@ -1,0 +1,13 @@
+{
+  "name": "mern-blog-site",
+  "private": true,
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {},
+  "author": "Ossys",
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

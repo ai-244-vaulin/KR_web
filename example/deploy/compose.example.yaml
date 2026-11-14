@@ -1,0 +1,40 @@
+services:
+  client:
+    image: full_stack_site-client:latest
+    container_name: "client"
+    ports:
+      - "3000:80"
+    depends_on:
+      - server
+    networks:
+      - mernblogfullstacksite
+
+  server:
+    image: full_stack_site-server:latest
+    container_name: "server"
+    ports:
+      - "4440:4440"
+    env_file:
+      # Follow .envs examples.
+      - ".env.prod"
+      - ".env.prod.db"
+    depends_on:
+      - mongodb
+    networks:
+      - mernblogfullstacksite
+
+  mongodb:
+    image: mongo:latest
+    container_name: mernblog_fullstacksite_mongodb
+    restart: unless-stopped
+    env_file: ".env.prod.db"
+    ports:
+      - "27017:27017"
+    volumes:
+      - ./mongodb-db:/data/db
+    networks:
+      - mernblogfullstacksite
+
+networks:
+  mernblogfullstacksite:
+    driver: bridge
