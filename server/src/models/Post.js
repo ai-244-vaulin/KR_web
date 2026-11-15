@@ -1,20 +1,32 @@
 import mongoose from "mongoose";
+import { CATEGORIES } from "../consts.js";
 
 const PostSchema = new mongoose.Schema(
   {
     title: {
       type: String,
       required: true,
+      trim: true,
     },
     text: {
       type: String,
       required: true,
+      trim: true,
+    },
+    category: {
+      type: String,
+      enum: CATEGORIES,
+      default: "General",
     },
     tags: {
-      type: Array, 
-      default: [], 
+      type: [String],
+      default: [],
     },
     viewsCount: {
+      type: Number,
+      default: 0,
+    },
+    amountOfComments: {
       type: Number,
       default: 0,
     },
@@ -23,17 +35,15 @@ const PostSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
-    imageUrl: {
-      type: String,
-    },
-    amountOfComments: {
-      type: Number,
-      default: 0
-    }
   },
   {
     timestamps: true,
   }
 );
+
+PostSchema.index({ createdAt: -1 });
+PostSchema.index({ viewsCount: -1 });
+PostSchema.index({ category: 1 });
+PostSchema.index({ tags: 1 });
 
 export default mongoose.model("Post", PostSchema);
