@@ -1,46 +1,36 @@
 import express from "express";
 import cors from "cors";
-import fs from "fs";
 
-import { URL_TO_BACKEND_API, PORT, UPLOAD_FOLDER_NAME } from "./consts.js";
-import { checkAuth } from "./utils/index.js";
+import { URL_TO_BACKEND_API, PORT } from "./consts.js";
 import connectDB from "./db.js";
 import setupSwagger from "./config/swagger.js";
+import authRouter from "./routes/authRoutes.js";
 import postRouter from "./routes/postRoutes.js";
-import { upload } from "./middleware/uploads_files.js"
-import authRouter from "./routes/authRouters.js";
+import commentRouter from "./routes/commentRoutes.js";
+import bookmarkRouter from "./routes/bookmarkRoutes.js";
+import moderationRouter from "./routes/moderationRoutes.js";
 import appLogger from "./logger.js";
 
 connectDB();
 
 export const app = express();
 
-setupSwagger(app);
-
 app.use(express.json());
 app.use(cors());
-if (!fs.existsSync(UPLOAD_FOLDER_NAME)) fs.mkdirSync(UPLOAD_FOLDER_NAME);
-app.use(`/${UPLOAD_FOLDER_NAME}`, express.static(UPLOAD_FOLDER_NAME));
 
+setupSwagger(app);
 
 app.use("/auth", authRouter);
 app.use("/posts", postRouter);
-
-app.post("/upload", checkAuth, upload.single("image"), (req, res) => {
-  if (!req.file) {
-    return res.status(400).send("No file uploaded.");
-  }
-  res.json({
-    url: `/${UPLOAD_FOLDER_NAME}/${req.file.originalname}`,
-  });
-});
-
+app.use("/comments", commentRouter);
+app.use("/bookmarks", bookmarkRouter);
+app.use("/moderation", moderationRouter);
 
 app.listen(PORT, (err) => {
   if (err) {
-    appLogger.error(`Error starting server:\n ${err}`)
+    appLogger.error(`Error starting server: ${err}`);
   } else {
-    appLogger.info(`Server is OK at ${URL_TO_BACKEND_API}`)
-    appLogger.info(`API documentation available at ${URL_TO_BACKEND_API}/api-docs`)
+    appLogger.info(`Server is running at ${URL_TO_BACKEND_API}`);
+    appLogger.info(`API docs at ${URL_TO_BACKEND_API}/api-docs`);
   }
 });

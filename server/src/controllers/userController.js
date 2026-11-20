@@ -1,6 +1,5 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import { validationResult } from "express-validator";
 
 import UserModel from "../models/User.js";
 import { JWT_SECRET } from "../consts.js";
@@ -8,142 +7,71 @@ import appLogger from "../logger.js";
 
 export const register = async (req, res) => {
   try {
-    const errors = validationResult(req);
+    const email = req.body.email.trim().toLowerCase();
+    const existing = await UserModel.findOne({ email });
 
-    if (!errors.isEmpty()) {
-      return res.status(400).json(errors.array());
+    if (existing) {
+      return res.status(409).json({ message: "Email is already registered" });
     }
 
-    const password = req.body.passwordHash;
     const salt = await bcrypt.genSalt(10);
-    const passwordHash = await bcrypt.hash(password, salt);
+    const hash = await bcrypt.hash(req.body.password, salt);
 
-    const record = new UserModel({
-      username: req.body.username,
-      email: req.body.email,
-      passwordHash,
-      profilePicture: req.body.profilePicture,
+    // Always set role to "user" on registration
+    const doc = new UserModel({
+      username: req.body.username.trim(),
+      email,
+      passwordHash: hash,
+      role: "user",
     });
 
-    const user = await record.save();
+    const user = await doc.save();
 
-    const token = jwt.sign(
-      {
-        _id: user._id,
-      },
-      JWT_SECRET,
-      {
-        expiresIn: "30d",
-      }
-    );
+    const token = jwt.sign({ _id: user._id }, JWT_SECRET, { expiresIn: "30d" });
+    const { passwordHash, ...userData } = user._doc;
 
-    const { passwordHashData, ...userData } = user._doc;
-
-    return res.json({
-      ...userData,
-      token,
-    });
+    return res.status(201).json({ ...userData, token });
   } catch (err) {
-    appLogger.error(`Error during registration:\n${err}`);
-    return res.status(500).json({
-      message: "Failed to register user",
-    });
+    appLogger.error(`Error during registration: ${err.message}`);
+    return res.status(500).json({ message: "Failed to register user" });
   }
 };
 
 export const login = async (req, res) => {
   try {
-    const user = await UserModel.findOne({ email: req.body.email });
+    const email = req.body.email.trim().toLowerCase();
+    const user = await UserModel.findOne({ email });
 
     if (!user) {
-      return res.status(404).json({
-        message: "User not found",
-      });
+      return res.status(401).json({ message: "Invalid email or password" });
     }
 
-    const isValidPassword = await bcrypt.compare(
-      req.body.passwordHash,
-      user._doc.passwordHash
-    );
-
-    if (!isValidPassword) {
-      return res.status(400).json({
-        message: "Invalid email or password",
-      });
+    const isValid = await bcrypt.compare(req.body.password, user.passwordHash);
+    if (!isValid) {
+      return res.status(401).json({ message: "Invalid email or password" });
     }
 
-    const token = jwt.sign(
-      {
-        _id: user._id,
-      },
-      JWT_SECRET,
-      {
-        expiresIn: "30d",
-      }
-    );
+    const token = jwt.sign({ _id: user._id }, JWT_SECRET, { expiresIn: "30d" });
+    const { passwordHash, ...userData } = user._doc;
 
-    const { passwordHashData, ...userData } = user._doc;
-
-    return res.json({
-      ...userData,
-      token,
-    });
+    return res.json({ ...userData, token });
   } catch (err) {
-    appLogger.error(`Error during auth:\n${err}`);
-    return res.status(500).json({
-      message: "Failed to auth user",
-    });
+    appLogger.error(`Error during login: ${err.message}`);
+    return res.status(500).json({ message: "Failed to login" });
   }
 };
 
 export const authMe = async (req, res) => {
   try {
-    let record = await UserModel.find({ _id: req.userId });
-
-    if (!record || record.length === 0) {
-      return res.status(404).json({
-        message: "User not found",
-      });
+    const user = await UserModel.findById(req.userId);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
     }
 
-    record = record[0]._doc;
-
-    const { passwordHash, ...userData } = record;
-
-    res.json({
-      ...userData,
-    });
+    const { passwordHash, ...userData } = user._doc;
+    return res.json(userData);
   } catch (err) {
-    appLogger.error(`Error during authme:\n${err}`);
-    res.json({
-      message: "Error in auth me function",
-    });
+    appLogger.error(`Error during authMe: ${err.message}`);
+    return res.status(500).json({ message: "Failed to fetch profile" });
   }
 };
-
-export const deleteAccount = async (req, res) => {
-  try {
-    let record = await UserModel.find({ _id: req.userId });
-
-    if (!record || record.length === 0) {
-      return res.status(404).json({
-        message: "User not found. Cannot delete account.",
-      });
-    }
-
-    // TODO: need to find out what this returns. 
-    // Maybe i could hadle some error.
-    await UserModel.deleteOne({ _id: req.userId });
-
-    res.json({
-      message: "User deleted successfully",
-      success: true
-    });
-  } catch (e) {
-    appLogger.error(`Error during delete account: ${e}`);
-    res.status(500).json({
-      message: "Error deleting user account",
-      success: false
-    });
-  }
-}

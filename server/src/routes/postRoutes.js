@@ -1,38 +1,27 @@
 import { Router } from "express";
-import { CRUDController, CommentController } from "../controllers/index.js";
-import { postCreateValidation, commentValidation } from "../validation.js";
-import { checkAuth, validationErrorHandler } from "../utils/index.js";
+import { PostController, CommentController } from "../controllers/index.js";
+import { postValidation, commentValidation } from "../validation.js";
+import { checkAuth, optionalAuth, validationErrorHandler } from "../utils/index.js";
 
 const router = Router();
 
-router.get("/", CRUDController.getAll); 
+router.get("/", PostController.getAll);
+router.post("/", checkAuth, postValidation, validationErrorHandler, PostController.create);
 
+router.get("/tags", PostController.getLastTags);
+
+router.get("/:id", PostController.getOne);
+router.post("/:id/view", optionalAuth, PostController.addView);
+router.patch("/:id", checkAuth, postValidation, validationErrorHandler, PostController.update);
+router.delete("/:id", checkAuth, PostController.remove);
+
+router.get("/:id/comments", optionalAuth, CommentController.getPostComments);
 router.post(
-  "/",
+  "/:id/comments",
   checkAuth,
-  postCreateValidation,
+  commentValidation,
   validationErrorHandler,
-  CRUDController.create
+  CommentController.createComment
 );
-
-router.get("/tags", CRUDController.getLastTags);
-
-router.get("/last-comments", CommentController.getLastTwoComments);
-
-router.get("/:id", CRUDController.getOneAndUpdateView); 
-
-router.delete("/:id", checkAuth, CRUDController.remove); 
-
-router.patch(
-  "/:id",
-  checkAuth,
-  postCreateValidation,
-  validationErrorHandler,
-  CRUDController.update
-); 
-
-router.get("/:id/comments", CommentController.getAllCommentsForCertainPost);
-
-router.post("/:id/comments", checkAuth, commentValidation, validationErrorHandler, CommentController.createCommentForPost);
 
 export default router;
