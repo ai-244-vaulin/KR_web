@@ -1,1 +1,0 @@
-This is template for running app on your server. Create the same structure, download images to docker, and start.

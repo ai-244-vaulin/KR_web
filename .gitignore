@@ -1,23 +1,39 @@
+# Dependencies
 node_modules/
-package-lock.json
-.vscode/
 
+# Environment variables (keep *.example tracked)
 .env
-.env.local
-.env.db
-.env.container
+.env.*
+!.env.example
 
+# Build outputs
+build/
+dist/
+
+# Test coverage
+coverage/
+.nyc_output/
+
+# Logs & caches
+logs/
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+.npm/
+.eslintcache
 
-server/uploads/
+# Local dev data & temporary files
 mongodb-dev-local/
-
-client/build/
-client/dist/
-
 temp/
-todo.txt
-*.log
 *.tar
+*.tgz
+*.gz
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+delete_me/

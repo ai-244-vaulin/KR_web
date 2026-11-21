@@ -1,52 +1,15 @@
 services:
-  client:
-    container_name: "client"
-    build: 
-      context: ./client
-      args:
-        - REACT_APP_BACKEND_CONTAINTER_NAME=${BACKEND_IP:-nohost}
-        - REACT_APP_BACKEND_CONTAINER_PORT=${BACKEND_PORT:-1111}
-    ports:
-      - "3000:80"
-    depends_on:
-      - server
-    profiles:
-      - container
-    networks:
-      - full_stack_site_network
-
-  server:
-    container_name: "server"
-    build:
-      context: server
-      dockerfile: ./Dockerfile
-    ports:
-      - "4440:4440"
-    env_file: 
-      - "./server/.env.container"
-      - "./server/.env.db"
-    depends_on:
-      - mongodb
-    profiles:
-      - container
-    networks:
-      - full_stack_site_network
-
   mongodb:
-    image: mongo:latest
-    container_name: mernblog_fullstacksite_mongodb
-    restart: 'no'
-    env_file: "./server/.env.db"
-    profiles:
-      - local
-      - container
+    image: mongo:7
+    container_name: blog_mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-admin123}
     ports:
       - "27017:27017"
     volumes:
-      - ./mongodb-dev-local:/data/db
-    networks:
-      - full_stack_site_network
-  
-networks:
-  full_stack_site_network:
-    driver: bridge
+      - blog_mongo_data:/data/db
+
+volumes:
+  blog_mongo_data:

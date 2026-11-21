@@ -1,5 +1,0 @@
-general.log
-.env*
-uploads
-node_modules
-.dockerignore

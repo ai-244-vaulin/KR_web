@@ -1,11 +1,17 @@
 {
   "name": "mern-blog-site",
+  "version": "1.0.0",
   "private": true,
   "workspaces": [
     "client",
     "server"
   ],
-  "scripts": {},
+  "scripts": {
+    "dev": "concurrently -n \"SERVER,CLIENT\" -c \"green,cyan\" \"npm run dev --workspace=server\" \"npm start --workspace=client\"",
+    "seed": "npm run seed --workspace=server",
+    "test:unit": "npm run test:unit --workspace=server",
+    "test:api": "npm test --workspace=server"
+  },
   "author": "Ossys",
   "devDependencies": {
     "concurrently": "^9.2.1"
