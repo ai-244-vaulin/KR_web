@@ -1,206 +1,179 @@
-import React from 'react';
-import SimpleMDE from 'react-simplemde-editor';
-import { useSelector } from 'react-redux';
-import { useNavigate, useParams } from 'react-router-dom';
+import React from "react";
+import { useSelector } from "react-redux";
+import { Link, useNavigate, useParams } from "react-router-dom";
 
-import { selectIsAuth } from '../../redux/slices/authSlice';
-import axios from '../../axios';
+import { selectAuthData, selectIsAuth } from "../../redux/slices/authSlice";
+import axios from "../../axios";
 
-import TextField from '@mui/material/TextField';
-import Paper from '@mui/material/Paper';
-import Button from '@mui/material/Button';
+import TextField from "@mui/material/TextField";
+import Paper from "@mui/material/Paper";
+import Button from "@mui/material/Button";
+import MenuItem from "@mui/material/MenuItem";
+import Alert from "@mui/material/Alert";
+import Typography from "@mui/material/Typography";
 
-import 'easymde/dist/easymde.min.css';
-import styles from './AddOrUpdatePost.module.scss';
+import styles from "./AddOrUpdatePost.module.scss";
+
+const CATEGORIES = ["Frontend", "Backend", "Databases", "DevOps", "General"];
 
 export const AddOrUpdatePost = () => {
   const navigate = useNavigate();
-
   const { id } = useParams();
-
-  const [editablePost, setDataIntoEditablePost] = React.useState(null);
-
-  const [isPostUploading, setPostLoadingStatus] = React.useState(false);
-
-  const [imageUrl, setImageUrl] = React.useState("");
-  const [postMainContent, setPostMainContent] = React.useState("");
-  const [postTitle, setPostTitle] = React.useState("");
-  const [tags, setTags] = React.useState("");
-  const inputFileRef = React.useRef(null);
+  const isEditing = Boolean(id);
 
   const isAuth = useSelector(selectIsAuth);
+  const authData = useSelector(selectAuthData);
 
-  const handleChangeFile = async (event) => {
-    try {
-      // ? Gemeni говорит что добавлять уникальные ID для файлов лучше всего на сервере
-      // Я так пытался сделать, но проблема в том что мне нужно еще и получить данные (GET)
-      // изображение назад, чтобы отобразить на front-end как привью.
-      const imageFile = event.target.files[0];
+  const [title, setTitle] = React.useState("");
+  const [category, setCategory] = React.useState("General");
+  const [tags, setTags] = React.useState("");
+  const [text, setText] = React.useState("");
+  const [saving, setSaving] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const [forbidden, setForbidden] = React.useState(false);
 
-      const uniqueId = crypto.randomUUID();
-      const fileExtension = imageFile.name.split('.').pop();
-      const newImageFileName = `file_${uniqueId}.${fileExtension}`;
+  React.useEffect(() => {
+    if (!isEditing || !isAuth) return;
 
-      const renamedFile = new File([imageFile], newImageFileName, {
-        type: imageFile.type,
-        lastModified: imageFile.lastModified,
+    axios
+      .get(`/posts/${id}`)
+      .then((res) => {
+        if (res.data.user?._id && authData?._id && res.data.user._id !== authData._id) {
+          setForbidden(true);
+          return;
+        }
+        setTitle(res.data.title || "");
+        setCategory(res.data.category || "General");
+        setTags((res.data.tags || []).join(" "));
+        setText(res.data.text || "");
+      })
+      .catch((err) => {
+        setError(err.response?.data?.message || "Failed to load post");
       });
-
-      const formData = new FormData();
-      formData.append("image", renamedFile);
-      const { data } = await axios.post("/upload", formData)
-
-      setImageUrl(data.url);
-    } catch (err) {
-      alert("Error in uploading image");
-      console.warn(err);
-    }
-  };
-
-  const onClickRemoveImage = () => {
-    setImageUrl("");
-  };
-
-  const onChange = React.useCallback((value) => {
-    setPostMainContent(value);
-  }, []);
-
-  const onSubmitPost = async () => {
-    try {
-      setPostLoadingStatus(true);
-
-      const postData = {
-        title: postTitle,
-        text: postMainContent,
-        tags: tags.split(" ").filter(tag => tag.trim() !== ""),
-        imageUrl: imageUrl || ""
-      }
-
-      const { data } = await axios.post(`/posts`, postData)
-
-      const postId = data._id;
-      navigate(`/posts/${postId}`);
-    } catch (err) {
-      alert("Error in creating post")
-      setPostLoadingStatus(false);
-      console.warn(err);
-    }
-  }
-
-  const onSubmitPatch = async () => {
-    try {
-      setPostLoadingStatus(true);
-
-      const postData = {
-        title: postTitle,
-        text: postMainContent,
-        tags: tags.split(" ").filter(tag => tag.trim() !== ""),
-        imageUrl: imageUrl || ""
-      }
-
-      const { data } = await axios.patch(`/posts/${id}`, postData)
-
-      const postId = data._id;
-      navigate(`/posts/${postId}`);
-    } catch (err) {
-      alert("Error in editing post")
-      console.warn(err);
-    }
-  }
-
-  const options = React.useMemo(
-    () => ({
-      spellChecker: false,
-      maxHeight: '400px',
-      autofocus: true,
-      placeholder: 'Введите текст...',
-      status: false,
-      autosave: {
-        enabled: true,
-        delay: 1000,
-      },
-    }),
-    [],
-  );
-
-  React.useEffect(() => {
-    if (id) {
-      axios.get(`/posts/${id}`).then((res) => {
-        setDataIntoEditablePost(res.data);
-      }).catch((err) => {
-        alert("Error in rendering editing page")
-        console.warn(err);
-      });
-    }
-  }, [])
-
-  React.useEffect(() => {
-    if (editablePost) {
-      setPostTitle(editablePost.title);
-      setPostMainContent(editablePost.text);
-      setTags(editablePost.tags.join(" "));
-      setImageUrl(editablePost.imageUrl || "");
-    }
-  }, [editablePost])
-
-  React.useEffect(() => {
-    if (!isAuth) {
-      alert("You're not logged in or registered user");
-      navigate("/");
-    }
-
-  }, [isAuth, navigate])
-
+  }, [id, isEditing, isAuth, authData?._id]);
 
   if (!isAuth) {
-    return null;
+    return (
+      <Paper variant="outlined" className={styles.root}>
+        <Alert severity="info" sx={{ mb: 2 }}>
+          Please log in to write or edit posts.
+        </Alert>
+        <Button component={Link} to="/login" variant="contained">
+          Log in
+        </Button>
+      </Paper>
+    );
   }
 
-  return (
-    <Paper elevation={0} style={{ padding: 30 }}>
-      <Button onClick={() => inputFileRef.current.click()} variant="outlined" size="large">
-        Загрузить превью
-      </Button>
-      <input ref={inputFileRef} type="file" onChange={handleChangeFile} hidden />
-      {imageUrl && (
-        <>
-          <Button variant="contained" color="error" onClick={onClickRemoveImage}>
-            Удалить
-          </Button>
-          <img className={styles.image} src={`http://localhost:4440${imageUrl}`} alt="Uploaded" />
-        </>
-      )}
-      <br />
-      <br />
-      <TextField
-        classes={{ root: styles.title }}
-        variant="standard"
-        placeholder="Заголовок статьи..."
-        fullWidth
-        value={postTitle}
-        onChange={e => setPostTitle(e.target.value)}
-      />
-      <TextField
-        classes={{ root: styles.tags }}
-        variant="standard"
-        placeholder="Тэги"
-        fullWidth
-        value={tags}
-        onChange={e => setTags(e.target.value)}
-      />
-      <SimpleMDE
-        className={styles.editor}
-        value={postMainContent}
-        onChange={onChange}
-        options={options} />
-      <div className={styles.buttons}>
-        <Button onClick={id ? onSubmitPatch : onSubmitPost} disabled={isPostUploading} size="large" variant="contained">
-          {id ? "Сохранить изменения" : "Опубликовать"}
+  if (forbidden) {
+    return (
+      <Paper variant="outlined" className={styles.root}>
+        <Alert severity="error" sx={{ mb: 2 }}>
+          403 Forbidden: You can edit only your own posts.
+        </Alert>
+        <Button component={Link} to="/" variant="outlined">
+          Back to Posts
         </Button>
-        <a href="/">
-          <Button size="large">Отмена</Button>
-        </a>
-      </div>
+      </Paper>
+    );
+  }
+
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+
+    if (title.trim().length < 3) {
+      setError("Title must be at least 3 characters");
+      return;
+    }
+    if (text.trim().length < 10) {
+      setError("Post text must be at least 10 characters");
+      return;
+    }
+
+    const body = {
+      title: title.trim(),
+      text: text.trim(),
+      category,
+      tags: tags.split(/[,\s]+/).filter((t) => t.trim() !== ""),
+    };
+
+    try {
+      setSaving(true);
+      const { data } = isEditing
+        ? await axios.patch(`/posts/${id}`, body)
+        : await axios.post("/posts", body);
+      navigate(`/posts/${data._id}`);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to save post");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Paper variant="outlined" className={styles.root}>
+      <Typography variant="h5" sx={{ fontWeight: 600 }}>
+        {isEditing ? "Edit Post" : "Create New Post"}
+      </Typography>
+
+      {error && (
+        <Alert severity="error" sx={{ mt: 2 }}>
+          {error}
+        </Alert>
+      )}
+
+      <form className={styles.form} onSubmit={onSubmit}>
+        <TextField
+          label="Title"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          fullWidth
+          required
+        />
+
+        <TextField
+          select
+          label="Category"
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          fullWidth
+        >
+          {CATEGORIES.map((cat) => (
+            <MenuItem key={cat} value={cat}>
+              {cat}
+            </MenuItem>
+          ))}
+        </TextField>
+
+        <TextField
+          label="Tags (space or comma separated, max 5)"
+          placeholder="react express mongodb"
+          value={tags}
+          onChange={(e) => setTags(e.target.value)}
+          fullWidth
+        />
+
+        <TextField
+          label="Text"
+          placeholder="Write your post..."
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          multiline
+          minRows={8}
+          fullWidth
+          required
+        />
+
+        <div className={styles.buttons}>
+          <Button type="submit" variant="contained" disabled={saving}>
+            {saving ? "Saving..." : isEditing ? "Save changes" : "Publish"}
+          </Button>
+          <Button component={Link} to={isEditing ? `/posts/${id}` : "/"} variant="outlined">
+            Cancel
+          </Button>
+        </div>
+      </form>
     </Paper>
   );
 };

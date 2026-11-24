@@ -1,16 +1,17 @@
 import React from "react";
-import styles from "./SideBlock.module.scss";
-import Typography from "@mui/material/Typography";
 import Paper from "@mui/material/Paper";
+import Typography from "@mui/material/Typography";
+import styles from "./SideBlock.module.scss";
 
-export const SideBlock = ({ title, children }) => {
+export const SideBlock = ({ title, action, children }) => {
   return (
-    // I don't have shadows so i set 0 
-    // and it don't give a shit
-    <Paper elevation={0} classes={{ root: styles.root }}>
-      <Typography variant="h6" classes={{ root: styles.title }}>
-        {title}
-      </Typography>
+    <Paper variant="outlined" className={styles.root}>
+      <div className={styles.header}>
+        <Typography variant="h6" sx={{ fontSize: 16, fontWeight: 600 }}>
+          {title}
+        </Typography>
+        {action}
+      </div>
       {children}
     </Paper>
   );

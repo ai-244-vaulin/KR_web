@@ -1,22 +1,16 @@
 .root {
-  width: 400px;
-  padding: 50px;
-  border: 1px solid #dedede;
-  margin: 50px auto;
+  max-width: 400px;
+  width: 100%;
+  padding: 32px 28px;
+  margin: 40px auto;
 }
 
 .field {
-  margin-bottom: 20px !important;
+  margin-bottom: 18px !important;
 }
 
 .title {
   text-align: center !important;
-  font-weight: bold !important;
-  margin-bottom: 30px !important;
-}
-
-.avatar {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 30px;
+  font-weight: 600 !important;
+  margin-bottom: 24px !important;
 }

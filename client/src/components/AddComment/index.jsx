@@ -1,65 +1,67 @@
 import React from "react";
-import { useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
-
 import axios from "../../axios";
-import { selectAuthData, selectIsAuth } from "../../redux/slices/authSlice";
 
 import TextField from "@mui/material/TextField";
-import Avatar from "@mui/material/Avatar";
 import Button from "@mui/material/Button";
+import Alert from "@mui/material/Alert";
+import Typography from "@mui/material/Typography";
 
 import styles from "./AddComment.module.scss";
 
-import default_avatar from "../../assets/images/default_avatar.png";
+export const AddComment = ({ postID, onCommentAdded }) => {
+  const [text, setText] = React.useState("");
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState("");
 
-export const AddComment = ({ postID }) => {
-  const navigate = useNavigate();
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
 
-  const [commentContent, setCommentContent] = React.useState("");
+    if (!text.trim()) {
+      setError("Comment cannot be empty");
+      return;
+    }
+    if (text.length > 1000) {
+      setError("Comment is too long (max 1000 characters)");
+      return;
+    }
 
-  const me = useSelector(selectAuthData);
-
-  const onSubmit = () => {
-    const body = {
-      user: me?._id,
-      post: postID,
-      text: commentContent,
-    };
-
-    axios.post(`http://localhost:4440/posts/${postID}/comments`, body).then((_) => {
-      setCommentContent("");
-      navigate(0);
-    }).catch((_) => {
-      alert("Something went wrong while comments was posted")
-    });
-  }
-
-  const handleInputTyping = (event) => {
-    setCommentContent(event.target.value);
-  }
+    try {
+      setLoading(true);
+      const { data } = await axios.post(`/posts/${postID}/comments`, { text: text.trim() });
+      setText("");
+      if (onCommentAdded && data.comment) {
+        onCommentAdded(data.comment);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to post comment");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
-    <>
-      <div className={styles.root}>
-        <Avatar
-          classes={{ root: styles.avatar }}
-          src={me?.profilePicture || default_avatar}
-        />
-        <div className={styles.form}>
-          <div>{me?.username}</div>
-          <TextField
-            label="Написать комментарий"
-            variant="outlined"
-            value={commentContent}
-            onChange={handleInputTyping}
-            maxRows={10}
-            multiline
-            fullWidth
-          />
-          <Button type="submit" onClick={onSubmit} variant="contained">Отправить</Button>
-        </div>
+    <form className={styles.root} onSubmit={handleSubmit}>
+      {error && <Alert severity="error">{error}</Alert>}
+      <TextField
+        label="Write a comment"
+        variant="outlined"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        minRows={2}
+        maxRows={6}
+        multiline
+        fullWidth
+        disabled={loading}
+      />
+      <div className={styles.row}>
+        <Typography variant="caption" color={text.length > 1000 ? "error" : "text.secondary"}>
+          {text.length} / 1000
+        </Typography>
+        <Button type="submit" variant="contained" disabled={loading || !text.trim()}>
+          {loading ? "Sending..." : "Send"}
+        </Button>
       </div>
-    </>
+    </form>
   );
 };

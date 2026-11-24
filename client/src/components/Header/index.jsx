@@ -1,76 +1,97 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { useSelector, useDispatch } from 'react-redux';
+import React from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useSelector, useDispatch } from "react-redux";
 
-import { logout, selectIsAuth, deleteAccount } from '../../redux/slices/authSlice';
-import { StatusLoading } from '../../redux/slices/postSlice';
+import {
+  logout,
+  selectAuthData,
+  selectIsAuth,
+  selectIsModerator,
+} from "../../redux/slices/authSlice";
+import { clearBookmarks, selectBookmarks } from "../../redux/slices/bookmarkSlice";
 
-import Button from '@mui/material/Button';
-import Container from '@mui/material/Container';
-import styles from './Header.module.scss';
+import Button from "@mui/material/Button";
+import Container from "@mui/material/Container";
+import styles from "./Header.module.scss";
 
 export const Header = () => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
 
-  const isAuth = useSelector(selectIsAuth)
-  const { data, status } = useSelector((state) => state.auth);
+  const isAuth = useSelector(selectIsAuth);
+  const user = useSelector(selectAuthData);
+  const isMod = useSelector(selectIsModerator);
+  const bookmarks = useSelector(selectBookmarks);
 
   const onClickLogout = () => {
-    if (window.confirm("Are you sure u wanna logout?")) {
-      dispatch(logout())
-      window.localStorage.removeItem("token")
+    if (window.confirm("Log out of your account?")) {
+      dispatch(logout());
+      dispatch(clearBookmarks());
+      navigate("/");
     }
   };
 
-  const onClickDeleteAccount = () => {
-    if (window.confirm("Are you sure u wanna delete account?")) {
-      dispatch(deleteAccount())
-      dispatch(logout())
-    }
-  }
-
-  function RenderUsersBlogName() {
-    return status == StatusLoading.LOADING ? (
-      <div>Loading ... blog</div>
-    ) : (
-      <div>{data?.username} BLOG</div>
-    )
-  }
-
   return (
-    <div className={styles.root}>
+    <header className={styles.root}>
       <Container maxWidth="lg">
         <div className={styles.inner}>
-          {/* Ну `to="/?category=new&tag=none"` это костиль. Возможно с этим нужно что-то сделать.*/}
-          <Link className={styles.logo} to="/?category=new&tag=none">
-            {isAuth ? <RenderUsersBlogName /> : (
-              <div>BLOG</div>
+          <div className={styles.left}>
+            <Link className={styles.logo} to="/">
+              <span>Blog</span>
+            </Link>
+            <Link className={styles.navLink} to="/">
+              Posts
+            </Link>
+            {isAuth && (
+              <Link className={styles.navLink} to="/bookmarks">
+                Saved ({bookmarks.length})
+              </Link>
             )}
-          </Link>
+            {isMod && (
+              <Link className={styles.navLink} to="/moderation">
+                Moderation
+              </Link>
+            )}
+          </div>
+
           <div className={styles.buttons}>
             {isAuth ? (
               <>
-                <Link to="/add-post">
-                  <Button variant="contained">Написать статью</Button>
-                </Link>
-                <Button onClick={onClickLogout} variant="contained" color="error">
-                  Выйти
+                <span className={styles.userText}>
+                  {user?.username}
+                  {isMod ? " [Mod]" : ""}
+                </span>
+                <Button component={Link} to="/add-post" variant="contained" size="small">
+                  New Post
                 </Button>
-                <Button onClick={onClickDeleteAccount}>Delete account</Button>
+                <Button
+                  onClick={onClickLogout}
+                  variant="outlined"
+                  size="small"
+                  sx={{ color: "#e2e8f0", borderColor: "#64748b" }}
+                >
+                  Log out
+                </Button>
               </>
             ) : (
               <>
-                <Link to="/login">
-                  <Button variant="outlined">Войти</Button>
-                </Link>
-                <Link to="/singup">
-                  <Button variant="contained">Создать аккаунт</Button>
-                </Link>
+                <Button
+                  component={Link}
+                  to="/login"
+                  variant="outlined"
+                  size="small"
+                  sx={{ color: "#ffffff", borderColor: "#64748b" }}
+                >
+                  Log in
+                </Button>
+                <Button component={Link} to="/register" variant="contained" size="small">
+                  Sign up
+                </Button>
               </>
             )}
           </div>
         </div>
       </Container>
-    </div>
+    </header>
   );
 };

@@ -1,105 +1,112 @@
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit'
-
-import { StatusLoading } from "./postSlice"
-import axios from '../../axios';
-
-const SLICE_NAME = "auth"
+import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import axios from "../../axios";
 
 export const loginAccount = createAsyncThunk(
-  `${SLICE_NAME}/loginAccount`,
-  async (params) => {
-    const { data } = await axios.post("/auth/login", params);
-    return data;
+  "auth/loginAccount",
+  async (params, { rejectWithValue }) => {
+    try {
+      const { data } = await axios.post("/auth/login", params);
+      if (data.token) {
+        window.localStorage.setItem("token", data.token);
+      }
+      return data;
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.message || "Invalid email or password");
+    }
   }
-)
+);
 
 export const fetchAuthMe = createAsyncThunk(
-  `${SLICE_NAME}/fetchAuthMe`,
-  async () => {
-    const { data } = await axios.get("/auth/me");
-    return data;
+  "auth/fetchAuthMe",
+  async (_, { rejectWithValue }) => {
+    if (!window.localStorage.getItem("token")) {
+      return rejectWithValue("No token");
+    }
+    try {
+      const { data } = await axios.get("/auth/me");
+      return data;
+    } catch (err) {
+      window.localStorage.removeItem("token");
+      return rejectWithValue("Session expired");
+    }
   }
-)
+);
 
 export const registerMe = createAsyncThunk(
-  `${SLICE_NAME}/registerMe`,
-  async (params) => {
-    const { data } = await axios.post("/auth/register", params);
-    return data;
+  "auth/registerMe",
+  async (params, { rejectWithValue }) => {
+    try {
+      const { data } = await axios.post("/auth/register", params);
+      if (data.token) {
+        window.localStorage.setItem("token", data.token);
+      }
+      return data;
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.message || "Failed to register");
+    }
   }
-)
+);
 
-export const deleteAccount = createAsyncThunk(
-  `${SLICE_NAME}/deleteAccount`,
-  async () => {
-    const { data } = await axios.delete("/auth/delete");
-    window.localStorage.removeItem("token")
-    return data;
-  }
-)
-
-const initialState = {
-  data: null,
-  status: StatusLoading.LOADING,
-}
-
-export const authSlice = createSlice({
-  name: SLICE_NAME,
-  initialState,
+const authSlice = createSlice({
+  name: "auth",
+  initialState: {
+    data: null,
+    status: "idle",
+    error: null,
+  },
   reducers: {
     logout: (state) => {
+      window.localStorage.removeItem("token");
       state.data = null;
-      state.status = StatusLoading.LOADING;
+      state.status = "idle";
+      state.error = null;
+    },
+    clearError: (state) => {
+      state.error = null;
     },
   },
   extraReducers: (builder) => {
     builder
       .addCase(loginAccount.pending, (state) => {
-        state.data = null;
-        state.status = StatusLoading.LOADING;
+        state.status = "loading";
+        state.error = null;
       })
       .addCase(loginAccount.fulfilled, (state, action) => {
         state.data = action.payload;
-        state.status = StatusLoading.COMPLETE;
+        state.status = "complete";
       })
-      .addCase(loginAccount.rejected, (state) => {
+      .addCase(loginAccount.rejected, (state, action) => {
         state.data = null;
-        state.status = StatusLoading.ERROR;
-      });
-
-    builder
-      .addCase(fetchAuthMe.pending, (state) => {
-        state.data = null;
-        state.status = StatusLoading.LOADING;
+        state.status = "error";
+        state.error = action.payload;
       })
       .addCase(fetchAuthMe.fulfilled, (state, action) => {
         state.data = action.payload;
-        state.status = StatusLoading.COMPLETE;
+        state.status = "complete";
       })
       .addCase(fetchAuthMe.rejected, (state) => {
         state.data = null;
-        state.status = StatusLoading.ERROR;
-      });
-
-    builder
+        state.status = "idle";
+      })
       .addCase(registerMe.pending, (state) => {
-        state.data = null;
-        state.status = StatusLoading.LOADING;
+        state.status = "loading";
+        state.error = null;
       })
       .addCase(registerMe.fulfilled, (state, action) => {
         state.data = action.payload;
-        state.status = StatusLoading.COMPLETE;
+        state.status = "complete";
       })
-      .addCase(registerMe.rejected, (state) => {
+      .addCase(registerMe.rejected, (state, action) => {
         state.data = null;
-        state.status = StatusLoading.ERROR;
+        state.status = "error";
+        state.error = action.payload;
       });
   },
-})
+});
 
 export const selectIsAuth = (state) => Boolean(state.auth.data);
 export const selectAuthData = (state) => state.auth.data;
+export const selectIsModerator = (state) => state.auth.data?.role === "moderator";
 
-export const { logout } = authSlice.actions;
-
+export const { logout, clearError } = authSlice.actions;
 export default authSlice.reducer;

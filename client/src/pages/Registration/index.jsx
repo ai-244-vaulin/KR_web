@@ -1,100 +1,93 @@
-import React from 'react';
+import React from "react";
 import { useForm } from "react-hook-form";
 import { useDispatch, useSelector } from "react-redux";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 
-import { registerMe } from "../../redux/slices/authSlice";
-import { selectIsAuth } from "../../redux/slices/authSlice";
+import { clearError, registerMe, selectIsAuth } from "../../redux/slices/authSlice";
 
-import Typography from '@mui/material/Typography';
-import TextField from '@mui/material/TextField';
-import Paper from '@mui/material/Paper';
-import Button from '@mui/material/Button';
-import Avatar from '@mui/material/Avatar';
+import Typography from "@mui/material/Typography";
+import TextField from "@mui/material/TextField";
+import Paper from "@mui/material/Paper";
+import Button from "@mui/material/Button";
+import Alert from "@mui/material/Alert";
 
-import styles from './Registration.module.scss';
+import styles from "./Registration.module.scss";
 
 export const Registration = () => {
   const dispatch = useDispatch();
-
   const isAuth = useSelector(selectIsAuth);
+  const { status, error } = useSelector((state) => state.auth);
+
+  React.useEffect(() => {
+    dispatch(clearError());
+  }, [dispatch]);
 
   const {
     register,
-    setError,
     handleSubmit,
-    formState: { errors, isValid },
+    formState: { errors },
   } = useForm({
-    defaultValues: {
-      username: "",
-      email: "",
-      password: "",
-    },
-    mode: "onChange",
+    defaultValues: { username: "", email: "", password: "" },
   });
 
-  const onSubmit = async (registrationData) => {
-    const { username, email, password } = registrationData;
-
-    // For backend there isn't field "password". It knows "passwordHash". Check in openapi file doc
-    const userData = await dispatch(registerMe({
-      username,
-      email,
-      passwordHash: password,
-    }));
-
-    if (userData.payload) {
-      window.localStorage.setItem("token", userData.payload.token);
-      
-    }
-    else {
-      alert("No register :(");
-    }
+  const onSubmit = async (values) => {
+    await dispatch(registerMe(values));
   };
 
   if (isAuth) {
-    return <Navigate to="/"></Navigate>
+    return <Navigate to="/" replace />;
   }
 
   return (
-    <Paper classes={{ root: styles.root }}>
-      <Typography classes={{ root: styles.title }} variant="h5">
-        Создание аккаунта
+    <Paper variant="outlined" className={styles.root}>
+      <Typography className={styles.title} variant="h5">
+        Create account
       </Typography>
-      <div className={styles.avatar}>
-        <Avatar sx={{ width: 100, height: 100 }} />
-      </div>
+      {error && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
+      )}
       <form onSubmit={handleSubmit(onSubmit)}>
         <TextField
           className={styles.field}
-          label="username"
-          error={Boolean(errors.username?.message)}
+          label="Username"
+          error={Boolean(errors.username)}
           helperText={errors.username?.message}
-          {...register("username", { required: "Enter username pls" })}
+          {...register("username", {
+            required: "Enter username",
+            minLength: { value: 3, message: "At least 3 characters" },
+          })}
           fullWidth
         />
         <TextField
           className={styles.field}
-          label="E-Mail"
-          error={Boolean(errors.email?.message)}
-          helperText={errors.email?.message}
-          {...register("email", { required: "Enter email pls" })}
+          label="Email"
           type="email"
+          error={Boolean(errors.email)}
+          helperText={errors.email?.message}
+          {...register("email", { required: "Enter email" })}
           fullWidth
         />
         <TextField
           className={styles.field}
-          label="password"
-          error={Boolean(errors.password?.message)}
-          helperText={errors.password?.message}
+          label="Password"
           type="password"
-          {...register("password", { required: "Enter password pls" })}
+          error={Boolean(errors.password)}
+          helperText={errors.password?.message}
+          {...register("password", {
+            required: "Enter password",
+            minLength: { value: 6, message: "At least 6 characters" },
+          })}
           fullWidth
         />
-        <Button disabled={!isValid} type="submit" size="large" variant="contained" fullWidth>
-          Зарегистрироваться
+        <Button disabled={status === "loading"} type="submit" size="large" variant="contained" fullWidth>
+          Sign up
         </Button>
       </form>
+      <Typography variant="body2" sx={{ mt: 2, textAlign: "center" }}>
+        Already have an account? <Link to="/login">Log in</Link>
+      </Typography>
     </Paper>
   );
 };

@@ -1,84 +1,79 @@
+import React from "react";
 import { useForm } from "react-hook-form";
 import { useDispatch, useSelector } from "react-redux";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 
-import { loginAccount } from "../../redux/slices/authSlice";
-import { selectIsAuth } from "../../redux/slices/authSlice";
+import { clearError, loginAccount, selectIsAuth } from "../../redux/slices/authSlice";
 
 import Button from "@mui/material/Button";
 import Paper from "@mui/material/Paper";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import Alert from "@mui/material/Alert";
 
 import styles from "./Login.module.scss";
 
 export const Login = () => {
   const dispatch = useDispatch();
-
   const isAuth = useSelector(selectIsAuth);
+  const { status, error } = useSelector((state) => state.auth);
+
+  React.useEffect(() => {
+    dispatch(clearError());
+  }, [dispatch]);
 
   const {
     register,
-    setError,
     handleSubmit,
-    formState: { errors, isValid },
+    formState: { errors },
   } = useForm({
-    defaultValues: {
-      email: "",
-      password: "",
-    },
-    mode: "onChange",
+    defaultValues: { email: "", password: "" },
   });
 
-  const onSubmit = async (authData) => {
-    const { email, password } = authData;
-
-    // For backend there isn't field "password". It knows "passwordHash". Check in openapi file doc
-    const userData = await dispatch(loginAccount({
-      email,
-      passwordHash: password,
-    }));
-
-    if (userData.payload) {
-      window.localStorage.setItem("token", userData.payload.token)
-    }
-    else {
-      alert("No auth :(");
-    }
+  const onSubmit = async (values) => {
+    await dispatch(loginAccount(values));
   };
 
   if (isAuth) {
-    return <Navigate to="/"></Navigate>
+    return <Navigate to="/" replace />;
   }
 
   return (
-    <Paper elevation={0} classes={{ root: styles.root }}>
-      <Typography classes={{ root: styles.title }} variant="h5">
-        Вход в аккаунт
+    <Paper variant="outlined" className={styles.root}>
+      <Typography className={styles.title} variant="h5">
+        Log in
       </Typography>
+      {error && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
+      )}
       <form onSubmit={handleSubmit(onSubmit)}>
         <TextField
           className={styles.field}
-          label="E-Mail"
-          error={Boolean(errors.email?.message)}
-          helperText={errors.email?.message}
-          {...register("email", { required: "Enter email pls" })}
+          label="Email"
           type="email"
+          error={Boolean(errors.email)}
+          helperText={errors.email?.message}
+          {...register("email", { required: "Enter your email" })}
           fullWidth
         />
         <TextField
           className={styles.field}
-          label="password"
-          error={Boolean(errors.password?.message)}
-          helperText={errors.password?.message}
+          label="Password"
           type="password"
-          {...register("password", { required: "Enter password pls" })}
+          error={Boolean(errors.password)}
+          helperText={errors.password?.message}
+          {...register("password", { required: "Enter your password" })}
           fullWidth
         />
-        <Button disabled={!isValid} type="submit" size="large" variant="contained" fullWidth>
-          Войти
+        <Button disabled={status === "loading"} type="submit" size="large" variant="contained" fullWidth>
+          Log in
         </Button>
       </form>
+      <Typography variant="body2" sx={{ mt: 2, textAlign: "center" }}>
+        No account yet? <Link to="/register">Sign up</Link>
+      </Typography>
     </Paper>
   );
 };

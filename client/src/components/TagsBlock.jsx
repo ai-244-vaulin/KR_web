@@ -1,45 +1,48 @@
 import React from "react";
-
-import List from "@mui/material/List";
-import ListItem from "@mui/material/ListItem";
-import ListItemButton from "@mui/material/ListItemButton";
-import ListItemIcon from "@mui/material/ListItemIcon";
-import TagIcon from "@mui/icons-material/Tag";
-import ListItemText from "@mui/material/ListItemText";
+import Chip from "@mui/material/Chip";
+import Button from "@mui/material/Button";
 import Skeleton from "@mui/material/Skeleton";
-import IconButton from "@mui/material/IconButton";
-import ClearIcon from "@mui/icons-material/Clear";
+import Typography from "@mui/material/Typography";
 
 import { SideBlock } from "./SideBlock";
 
-export const TagsBlock = ({ items, isLoading, onClickSortTag }) => {
+export const TagsBlock = ({ items = [], isLoading, activeTag, onClickSortTag }) => {
   return (
-    <SideBlock title="Последние Тэги" onClickSortTag={onClickSortTag}>
-      <List style={{ position: "relative" }}>
-        <IconButton style={{ position: "absolute", top: -37.5, right: 10 }} color="primary" onClick={() => onClickSortTag("none")}>
-          <ClearIcon />
-        </IconButton>
-        {(isLoading ? [...Array(5)] : items).map((name, i) => (
-          <div
-            style={{ textDecoration: "none", color: "black" }}
-            onClick={() => onClickSortTag(name)}
-            key={i}
-          >
-            <ListItem disablePadding>
-              <ListItemButton>
-                <ListItemIcon>
-                  <TagIcon />
-                </ListItemIcon>
-                {isLoading ? (
-                  <Skeleton width={100} />
-                ) : (
-                  <ListItemText primary={name} />
-                )}
-              </ListItemButton>
-            </ListItem>
-          </div>
-        ))}
-      </List>
+    <SideBlock
+      title="Tags"
+      action={
+        activeTag && activeTag !== "none" ? (
+          <Button size="small" onClick={() => onClickSortTag("none")}>
+            Reset
+          </Button>
+        ) : null
+      }
+    >
+      {isLoading ? (
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} variant="rounded" width={65} height={28} />
+          ))}
+        </div>
+      ) : items.length === 0 ? (
+        <Typography variant="body2" color="text.secondary">
+          No tags yet
+        </Typography>
+      ) : (
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {items.map((name) => (
+            <Chip
+              key={name}
+              label={`#${name}`}
+              size="small"
+              clickable
+              color={activeTag === name ? "primary" : "default"}
+              variant={activeTag === name ? "filled" : "outlined"}
+              onClick={() => onClickSortTag(activeTag === name ? "none" : name)}
+            />
+          ))}
+        </div>
+      )}
     </SideBlock>
   );
 };

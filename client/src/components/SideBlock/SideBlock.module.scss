@@ -1,7 +1,11 @@
 .root {
-  margin-bottom: 20px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
 }
 
-.title {
-  padding: 15px 15px 0 15px;
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
 }

@@ -1,37 +1,57 @@
 .root {
-  background-color: #fff;
-  padding: 10px 0;
-  border-bottom: 1px solid #e0e0e0;
-  margin-bottom: 30px;
+  background-color: #1e293b;
+  color: #ffffff;
+  padding: 12px 0;
+  margin-bottom: 24px;
 }
 
 .inner {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.left {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
 }
 
 .logo {
-  background-color: black;
-  color: #fff;
+  color: #ffffff;
   font-weight: 700;
-  line-height: 35px;
-  text-transform: uppercase;
-  letter-spacing: 0.15px;
-  border-radius: 5px;
-  padding: 0 10px;
+  font-size: 20px;
   text-decoration: none;
+  letter-spacing: 0.3px;
+
+  span {
+    color: #2dd4bf;
+  }
+}
+
+.navLink {
+  color: #cbd5e1;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
 
   &:hover {
-    background-color: #4361ee;
+    color: #ffffff;
   }
 }
 
 .buttons {
-  button {
-    margin-left: 10px;
-  }
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 
-  a {
-    text-decoration: none;
-  }
+.userText {
+  font-size: 14px;
+  color: #e2e8f0;
+  margin-right: 4px;
 }

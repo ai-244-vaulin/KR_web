@@ -1,18 +1,7 @@
 .root {
   display: flex;
   align-items: center;
-}
-
-.avatar {
-  width: 30px;
-  height: 30px;
-  border-radius: 30px;
-  margin-right: 10px;
-}
-
-.userName {
-  font-weight: 500;
-  font-size: 14px;
+  gap: 10px;
 }
 
 .userDetails {
@@ -20,7 +9,12 @@
   flex-direction: column;
 }
 
+.userName {
+  font-weight: 500;
+  font-size: 14px;
+}
+
 .additional {
   font-size: 12px;
-  opacity: 0.6;
+  color: #6b7280;
 }

@@ -1,109 +1,93 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axios from "../../axios";
 
-const SLICE_NAME = "posts";
-
-export const StatusLoading = Object.freeze({
+export const StatusLoading = {
   LOADING: "loading",
   ERROR: "error",
   COMPLETE: "complete",
-});
+};
 
 export const fetchPosts = createAsyncThunk(
-  `${SLICE_NAME}/fetchPosts`,
-  async (params, thunkAPI) => {
-    const { category, tag } = params;
-
-    const queryParams = {
-      category,
-      tag,
+  "posts/fetchPosts",
+  async (params = {}, { rejectWithValue }) => {
+    try {
+      const { data } = await axios.get("/posts", { params });
+      return data;
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.message || "Failed to load posts");
     }
-
-    const { data } = await axios.get("/posts", {
-      params: queryParams,
-    });
-
-    if (data.length === 0) {
-      return thunkAPI.rejectWithValue("Error occured. No posts");
-    }
-
-    return thunkAPI.fulfillWithValue(data);
   }
 );
 
 export const fetchTags = createAsyncThunk(
-  `${SLICE_NAME}/fetchTags`,
-  async (params, thunkAPI) => {
-    const { data } = await axios.get("/posts/tags");
-
-    if (data.length === 0) {
-      return thunkAPI.rejectWithValue("Error occured. No tags");
+  "posts/fetchTags",
+  async (_, { rejectWithValue }) => {
+    try {
+      const { data } = await axios.get("/posts/tags");
+      return data;
+    } catch (err) {
+      return rejectWithValue("Failed to load tags");
     }
-
-    return thunkAPI.fulfillWithValue(data);
   }
 );
 
 export const deleteOnePost = createAsyncThunk(
-  `${SLICE_NAME}/deleteOnePost`,
-  async (params, thunkAPI) => {
-    const { id } = params;
-    const { data } = await axios.delete(`/posts/${id}`);
-
-    if (data.length === 0) {
-      return thunkAPI.rejectWithValue("Error occured. Cannot delete post");
+  "posts/deleteOnePost",
+  async ({ id }, { rejectWithValue }) => {
+    try {
+      await axios.delete(`/posts/${id}`);
+      return id;
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.message || "Failed to delete post");
     }
-
-    return thunkAPI.fulfillWithValue(data);
   }
 );
 
-
-const initialState = {
-  posts: [],
-  postsStatusLoading: StatusLoading.LOADING,
-
-  tags: [],
-  tagsStatusLoading: StatusLoading.LOADING,
-};
-
-export const postSlice = createSlice({
-  name: SLICE_NAME,
-  initialState,
+const postSlice = createSlice({
+  name: "posts",
+  initialState: {
+    posts: [],
+    total: 0,
+    totalPages: 1,
+    postsStatusLoading: StatusLoading.LOADING,
+    postsError: null,
+    tags: [],
+    tagsStatusLoading: StatusLoading.LOADING,
+  },
   reducers: {},
   extraReducers: (builder) => {
     builder
       .addCase(fetchPosts.pending, (state) => {
-        state.posts = [];
         state.postsStatusLoading = StatusLoading.LOADING;
+        state.postsError = null;
       })
       .addCase(fetchPosts.fulfilled, (state, action) => {
-        state.posts = action.payload;
+        state.posts = action.payload.items || [];
+        state.total = action.payload.total || 0;
+        state.totalPages = action.payload.totalPages || 1;
         state.postsStatusLoading = StatusLoading.COMPLETE;
       })
-      .addCase(fetchPosts.rejected, (state) => {
+      .addCase(fetchPosts.rejected, (state, action) => {
         state.posts = [];
         state.postsStatusLoading = StatusLoading.ERROR;
-      });
-
-    builder
+        state.postsError = action.payload;
+      })
       .addCase(fetchTags.pending, (state) => {
-        state.tags = [];
         state.tagsStatusLoading = StatusLoading.LOADING;
       })
       .addCase(fetchTags.fulfilled, (state, action) => {
-        state.tags = action.payload;
+        state.tags = action.payload || [];
         state.tagsStatusLoading = StatusLoading.COMPLETE;
       })
       .addCase(fetchTags.rejected, (state) => {
         state.tags = [];
         state.tagsStatusLoading = StatusLoading.ERROR;
+      })
+      .addCase(deleteOnePost.fulfilled, (state, action) => {
+        state.posts = state.posts.filter((p) => p._id !== action.payload);
       });
   },
 });
 
 export const selectPost = (state) => state.posts;
-
-export const { setPosts, setTags } = postSlice.actions;
-
 export default postSlice.reducer;

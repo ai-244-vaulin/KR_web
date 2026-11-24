@@ -1,16 +1,21 @@
 import { createTheme } from "@mui/material/styles";
 
 export const theme = createTheme({
-  shadows: ["none"],
   palette: {
     primary: {
-      main: "#4361ee",
+      main: "#0d9488",
+    },
+    secondary: {
+      main: "#ea580c",
+    },
+    background: {
+      default: "#f3f4f6",
     },
   },
   typography: {
     button: {
       textTransform: "none",
-      fontWeight: 400,
+      fontWeight: 500,
     },
   },
 });

@@ -1,15 +1,28 @@
-import React from 'react';
-import styles from './UserInfo.module.scss';
+import React from "react";
+import Avatar from "@mui/material/Avatar";
+import styles from "./UserInfo.module.scss";
 
-import default_avatar from "../../assets/images/default_avatar.png"
+export const UserInfo = ({ fullName, role, additionalText }) => {
+  const name = fullName || "Unknown";
+  const dateText = additionalText ? new Date(additionalText).toLocaleDateString("en-US") : "";
 
-export const UserInfo = ({ avatarUrl, fullName, additionalText }) => {
   return (
     <div className={styles.root}>
-      <img className={styles.avatar} src={avatarUrl || default_avatar} alt={fullName} />
+      <Avatar
+        sx={{
+          width: 32,
+          height: 32,
+          fontSize: 14,
+          bgcolor: role === "moderator" ? "#ea580c" : "#0d9488",
+        }}
+      >
+        {name[0].toUpperCase()}
+      </Avatar>
       <div className={styles.userDetails}>
-        <span className={styles.userName}>{fullName}</span>
-        <span className={styles.additional}>{additionalText}</span>
+        <span className={styles.userName}>
+          {name} {role === "moderator" ? "(Mod)" : ""}
+        </span>
+        {dateText && <span className={styles.additional}>{dateText}</span>}
       </div>
     </div>
   );
