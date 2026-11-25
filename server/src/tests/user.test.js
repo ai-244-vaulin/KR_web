@@ -1,94 +1,59 @@
-import { jest, describe, beforeAll, expect, afterAll, test } from "@jest/globals"
+import { describe, expect, test } from "@jest/globals";
+import axios from "./helper/axios.js";
+import { randomEmail, randomName, TEST_PASSWORD, authHeaders } from "./helper/helpers.js";
 
-import axios from "./helper/axios.js"
-import { randomEmail, randomName, DEFAULT_PASSWORD_FOR_DEVELOPING } from "./helper/helpers.js";
+describe("User auth routes", () => {
+  const email = randomEmail();
+  const username = randomName();
+  let token;
 
-if (process.env.DEBUG_MODE === 'true') {
-    jest.setTimeout(600000);
-}
-
-describe("User accounc functionallity", () => {
-    let userEmail;
-    let authToken;
-    let userId;
-
-
-    test("Create a new user", async () => {
-        const { data, status } = await axios.post("/auth/register", {
-            "username": randomName(),
-            "email": randomEmail(),
-            "passwordHash": DEFAULT_PASSWORD_FOR_DEVELOPING,
-        });
-
-        expect(status).toBe(200);
-        expect(data).toMatchObject({
-            _id: expect.any(String),
-            username: expect.any(String),
-            email: expect.any(String),
-            passwordHash: expect.any(String),
-            token: expect.any(String),
-        });
-
-        userEmail = data.email;
-        userId = data._id;
-        authToken = data.token;
+  test("register new user (role forced to user, no passwordHash in response)", async () => {
+    const { data, status } = await axios.post("/auth/register", {
+      username,
+      email,
+      password: TEST_PASSWORD,
+      role: "moderator",
     });
 
-    test("Login user", async () => {
-        const { data, status } = await axios.post("/auth/login", {
-            "email": userEmail,
-            "passwordHash": DEFAULT_PASSWORD_FOR_DEVELOPING,
-        });
+    expect(status).toBe(201);
+    expect(data.email).toBe(email);
+    expect(data.role).toBe("user");
+    expect(data.passwordHash).toBeUndefined();
+    expect(data.token).toBeTruthy();
 
-        expect(status).toBe(200);
-        expect(data).toMatchObject({
-            _id: expect.any(String),
-            username: expect.any(String),
-            email: expect.any(String),
-            passwordHash: expect.any(String),
-            token: expect.any(String),
-        });
+    token = data.token;
+  });
+
+  test("reject duplicate email with 409", async () => {
+    await expect(
+      axios.post("/auth/register", { username: randomName(), email, password: TEST_PASSWORD })
+    ).rejects.toMatchObject({ response: { status: 409 } });
+  });
+
+  test("login with valid credentials", async () => {
+    const { data, status } = await axios.post("/auth/login", {
+      email,
+      password: TEST_PASSWORD,
     });
 
-    test("Authenticate user with token", async () => {
-        const { data, status } = await axios.get("/auth/me", {
-            headers: {
-                "Authorization": authToken,
-            },
-        });
+    expect(status).toBe(200);
+    expect(data.token).toBeTruthy();
+    expect(data.passwordHash).toBeUndefined();
+  });
 
-        expect(status).toBe(200);
-        expect(data).toMatchObject({
-            _id: expect.any(String),
-            username: expect.any(String),
-            email: expect.any(String),
-        });
+  test("reject wrong password with 401", async () => {
+    await expect(
+      axios.post("/auth/login", { email, password: "wrongpassword" })
+    ).rejects.toMatchObject({ response: { status: 401 } });
+  });
+
+  test("get /auth/me with token and reject without token", async () => {
+    const res = await axios.get("/auth/me", { headers: authHeaders(token) });
+    expect(res.status).toBe(200);
+    expect(res.data.email).toBe(email);
+
+    await expect(axios.get("/auth/me")).rejects.toMatchObject({
+      response: { status: 401 },
     });
-
-    test("Delete user account", async () => {
-        const { data, status } = await axios.delete("/auth/delete", {
-            headers: {
-                "Authorization": authToken,
-            },
-        });
-
-        expect(status).toBe(200);
-        expect(data).toMatchObject({
-            message: expect.any(String),
-        });
-    });
-
-    test("Log in user when he was deleted (negative test)", async () => {
-        try {
-            const { data, status } = await axios.post("/auth/login", {
-                "email": userEmail,
-                "passwordHash": DEFAULT_PASSWORD_FOR_DEVELOPING,
-            });
-        } catch (err) {
-            expect(err.response.status).toBe(404);
-            expect(err.response.data).toMatchObject({
-                message: expect.any(String),
-            });
-        }
-    });
+  });
 });

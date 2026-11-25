@@ -1,10 +1,10 @@
 import axios from "axios";
 
-const DOMAIN_OR_IP = "localhost";
-const PORT = 4440;
+const baseURL = process.env.TEST_API_URL || "http://localhost:4440";
 
 const instance = axios.create({
-    baseURL: `http://${DOMAIN_OR_IP}:${PORT}`,
+  baseURL,
+  timeout: 10000,
 });
 
 export default instance;

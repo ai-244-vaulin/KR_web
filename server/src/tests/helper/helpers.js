@@ -1,9 +1,15 @@
-export const DEFAULT_PASSWORD_FOR_DEVELOPING = "123456";
+export const TEST_PASSWORD = "password123";
+export const MOD_EMAIL = "mod@blog.local";
+export const MOD_PASSWORD = "modpassword";
 
 export function randomName() {
-    return `User${Math.floor(Math.random() * 1000)}`;
+  return `user_${Math.floor(Math.random() * 100000)}`;
 }
 
 export function randomEmail() {
-    return `user${Math.floor(Math.random() * 1000)}@example.com`;
+  return `test_${Math.floor(Math.random() * 100000)}@blog.test`;
+}
+
+export function authHeaders(token) {
+  return { Authorization: `Bearer ${token}` };
 }
